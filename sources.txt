@@ -1,5 +1,10 @@
-# 一行一个源，三种写法都支持：
+# 一行一个源，四种写法都支持：
 #   列表页   https://www.mibei77.com/
 #   文章页   https://www.mibei77.com/598.html
 #   订阅直链 https://aa.mibei77.com/202612/12.0564bafde.txt
+#   纯节点   https://raw.githubusercontent.com/xxx/yyy/main/sub
 https://www.mibei77.com/
+https://ghfast.top/https://raw.githubusercontent.com/free18/v2ray/refs/heads/main/v.txt
+https://raw.githubusercontent.com/free-nodes/v2rayfree/main/sub
+https://raw.githubusercontent.com/Barabama/FreeNodes/main/nodes/merged.txt
+https://raw.githubusercontent.com/bushilian/bushilian/main/sub

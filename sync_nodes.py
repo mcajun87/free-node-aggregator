@@ -167,6 +167,12 @@ def main():
             continue
         try:
             html = fetch(src)
+            if "<html" not in html.lower() and "<a " not in html.lower():
+                got = extract_nodes(html)
+                if got:
+                    nodes.extend(got)
+                    print(f"src payload {src} nodes={len(got)}")
+                    continue
             before = len(articles)
             collect(html, src, articles, pagers, subs, nodes)
             if len(articles) == before and not subs:
