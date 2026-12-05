@@ -28,3 +28,9 @@ jobs:
           git add sub
           git diff --cached --quiet || git commit -m "sync $(date -u +%Y%m%d-%H%M)"
           git push
+      - name: purge-cdn
+        if: always()
+        run: |
+          for f in sub/sub.txt sub/all.txt sub/status.json; do
+            curl -s "https://purge.jsdelivr.net/gh/${{ github.repository }}@main/$f" > /dev/null || true
+          done
