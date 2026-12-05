@@ -1,2 +1,5 @@
-# 一行一个源：列表页 或 当天 txt 直链
-https://aa.mibei77.com/202611/11.2664bagsz.txt
+# 一行一个源，三种写法都支持：
+#   列表页   https://www.mibei77.com/
+#   文章页   https://www.mibei77.com/598.html
+#   订阅直链 https://aa.mibei77.com/202612/12.0564bafde.txt
+https://www.mibei77.com/
