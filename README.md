@@ -1,25 +1,25 @@
 # free-node-aggregator
 
-只给一个主页地址，自动找分页、自动进文章页、自动抽订阅链接，合并成一个固定订阅地址。
+只给主页地址，自动翻分页、进文章、按日期模板展开，合并成一个固定订阅地址。
 
 ## 抓取逻辑
 
-1. 打开 sources.txt 里的每个源
-2. 从页面里收集三类链接：文章页（`/598.html`、`/free-node/2026-11-11-xxx.htm`、`/freenode/2026-12-05/`、`/872` 这类）、分页页（`/page/2`、`?page=2`）、订阅文件（`.txt` / `.yaml`）
-3. 顺着分页往下翻（最多 10 页），继续收集文章
-4. 文章按站点分组、每组取最新 4 篇并交错合并，总共最多 32 篇逐篇进入
-5. 每篇里抓订阅链接；抓不到时用 Chromium 渲染页面并点击"点击/展开/显示/获取/订阅"等文案后再抓（对应折叠隐藏的链接）
-6. 拉取所有订阅（8 线程并发，最多 220 条）：`.txt` 走 base64 解码抽节点，`.yaml` 单独记进 clash_links.txt
-7. 按"去掉 #备注 后的节点原文"去重，输出
-
-页面里的 `&#47;` 这类 HTML 转义会先还原再抽链接，因此正文里藏着的订阅地址也能拿到。
+1. 并发打开 sources.txt 里的每个页面源，收集三类链接：文章页、分页页、订阅文件；`.txt` 记入待抓、`.yaml` 单独记入 clash_links.txt（不占抓取预算）
+2. 每个站点先翻 2 页分页（浅翻），拿到足够多的文章列表
+3. 每个站点抽最新 3 篇文章，从里面认订阅链接，并识别**日期模板**：`.../2026/12/0-20261202.txt`、`.../2026/12/05-xxx.txt`、`.../mlfenx-20261205.txt` 这类按天命名、且索引位 `0-5` 固定的地址
+4. 模板用"昨天"的地址探活，通了就按 `SYNC_DAYS`（默认 90 天）展开成全部日期，一天 6 个索引位一起算
+5. 没有模板的站点（比如 mibei77，文件名是 `12.0464bagtr.txt` 这种随机串）走深爬：翻最多 12 页分页，进最多 120 篇三个月内的文章逐个抽订阅
+6. 8→24 线程并发拉订阅：`.txt` 走 base64 解码抽节点
+7. 按"去掉 #备注 后的节点原文"去重；同名节点保留日期最新的那条，用于判断新旧
 
 ## 产出
 
-- `sub/sub.txt` — base64 整包，订阅地址
-- `sub/all.txt` — 明文节点，一行一个
-- `sub/clash_links.txt` — 抓到的 Clash 订阅原始地址
-- `sub/status.json` — 源数、分页数、文章数、订阅数、节点数、更新时间
+- `sub/sub.txt` — 90 天全量，base64 整包（主订阅）
+- `sub/fresh_b64.txt` — 只含 7 天内出现过的节点
+- `sub/fresh.txt` — 同上，明文
+- `sub/all.txt` — 90 天全量明文，一行一个
+- `sub/clash_links.txt` — 抓到的 Clash 订阅原始地址（不转格式，只是记录）
+- `sub/status.json` — 订阅数、抓取成功数、节点数、7 天节点数、最老节点日期
 
 ## 订阅地址
 
@@ -27,6 +27,7 @@ raw 直连（推荐，取到的一定是当次结果）：
 
 ```
 https://raw.githubusercontent.com/mcajun87/free-node-aggregator/main/sub/sub.txt
+https://raw.githubusercontent.com/mcajun87/free-node-aggregator/main/sub/fresh_b64.txt
 ```
 
 jsDelivr CDN（有缓存，可能落后一个版本）：
@@ -41,7 +42,9 @@ https://cdn.jsdelivr.net/gh/mcajun87/free-node-aggregator@main/sub/sub.txt
 python3 rank.py
 ```
 
-输出 `sub/ranked.txt`、`sub/best.txt`、`sub/best_b64.txt`。测速要在本地跑，云端 IP 连出去握手时间不可信。
+输出 `sub/ranked.txt`、`sub/best.txt`、`sub/best_b64.txt`。测速要在本地跑，云端 IP 握手时间不可信。
+
+节点上万时别指望 v2rayN 一次全测：先订 `fresh_b64.txt`（一周内，几千个），测出来能用的再换全量。
 
 ## 注意
 

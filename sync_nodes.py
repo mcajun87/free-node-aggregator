@@ -1,4 +1,6 @@
 import base64
+import collections
+import datetime
 import hashlib
 import html as htmlmod
 import json
@@ -12,13 +14,15 @@ from urllib.request import Request, urlopen
 
 SOURCES = "sources.txt"
 OUT_DIR = "sub"
-HTTP_TIMEOUT = 40
-MAX_PAGER = 10
-MAX_ARTICLES = 32
-PER_HOST_ARTICLES = 4
-MAX_SUBS = 220
-WORKERS = 8
-DEADLINE = 1500
+HTTP_TIMEOUT = 20
+DAYS = int(os.environ.get("SYNC_DAYS", "90"))
+PAGER_SHALLOW = 2
+PAGER_DEEP = 12
+MAX_SAMPLE_PER_HOST = 3
+MAX_ARTICLES_PER_HOST = 120
+MAX_SUBS = 6000
+WORKERS = 24
+DEADLINE = int(os.environ.get("SYNC_DEADLINE", "2100"))
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36"
 HDRS = {
     "User-Agent": UA,
@@ -26,22 +30,21 @@ HDRS = {
     "Accept-Language": "zh-CN,zh;q=0.9,en;q=0.8",
 }
 
+TODAY = datetime.date.today()
+FRESH = TODAY - datetime.timedelta(days=7)
+CUTOFF = TODAY - datetime.timedelta(days=DAYS)
+START = time.time()
+
 NODE = re.compile(r"(?:vless|vmess|ss|ssr|trojan|hysteria2|hy2|tuic|wireguard)://[^\s\"'<>\\]+")
 SUB_FILE = re.compile(r"https?://[^\s\"'<>()\\]+?\.(?:txt|ya?ml)(?=[\s\"'<>()\\]|$)")
 ANCHOR = re.compile(r"href=[\"']([^\"'#]+)[\"']", re.I)
-PAGER = re.compile(r"(?:/page/\d+/?|\?page=\d+|\?paged=\d+|/page/\d+)")
-ARTICLE = re.compile(
-    r"(?:\.html?(?:\?.*)?$"
-    r"|/\d{4}-\d{1,2}-\d{1,2}(?:[/-][^/]*)?/?$"
-    r"|/archives?/\d+|/p/\d+|/post/\d+)"
-)
+PAGER = re.compile(r"(?:/page/\d+/?|\?page=\d+|\?paged=\d+)")
+ARTICLE = re.compile(r"(?:\.html?(?:\?.*)?$|/\d{4}-\d{1,2}-\d{1,2}(?:[/-][^/]*)?/?$|/archives?/\d+|/p/\d+|/post/\d+)")
 NUMERIC_POST = re.compile(r"^https?://[^/]+/\d{2,6}/?$")
 SKIP = re.compile(
     r"(user-sign|/login|/register|/signup|redirect_to|wp-login|/cart|/comment|/feed|/tag/"
     r"|about-us|disclaimer|privacy|contact|/client|/friend|/statement|/dmca|/donate"
     r"|/category/|/author/|/search|javascript:|mailto:|tel:)", re.I)
-
-START = time.time()
 
 
 def left():
@@ -99,9 +102,24 @@ def extract_nodes(text):
     return NODE.findall(text)
 
 
+def date_of(text):
+    for pattern in (r"(?<!\d)(20\d{2})(\d{2})(\d{2})(?!\d)", r"(20\d{2})[-/](\d{1,2})[-/](\d{1,2})"):
+        m = re.search(pattern, text)
+        if m:
+            try:
+                return datetime.date(int(m.group(1)), int(m.group(2)), int(m.group(3)))
+            except ValueError:
+                return None
+    return None
+
+
+def host_of(url):
+    return (urlparse(url).hostname or "").lower()
+
+
 def same_site(a, b):
-    ha = (urlparse(a).hostname or "").lower().replace("www.", "")
-    hb = (urlparse(b).hostname or "").lower().replace("www.", "")
+    ha = host_of(a).replace("www.", "")
+    hb = host_of(b).replace("www.", "")
     if not ha or not hb:
         return False
     return ha == hb or ha.endswith("." + hb) or hb.endswith("." + ha)
@@ -114,39 +132,45 @@ def is_article(link):
     return bool(NUMERIC_POST.match(link.rstrip("/")))
 
 
-def render_page(url):
-    try:
-        from playwright.sync_api import sync_playwright
-    except Exception:
-        print("render skip: playwright missing")
-        return ""
-    try:
-        with sync_playwright() as p:
-            browser = p.chromium.launch(args=["--no-sandbox"])
-            page = browser.new_page(user_agent=UA, viewport={"width": 1400, "height": 1000})
-            page.goto(url, wait_until="domcontentloaded", timeout=45000)
-            for kw in ("点击", "展开", "显示", "获取", "订阅", "更多"):
-                try:
-                    loc = page.get_by_text(kw, exact=False)
-                    for i in range(min(loc.count(), 8)):
-                        try:
-                            loc.nth(i).click(timeout=800)
-                        except Exception:
-                            pass
-                except Exception:
-                    pass
-            page.wait_for_timeout(1200)
-            content = page.content()
-            browser.close()
-            return content
-    except Exception as exc:
-        print(f"render fail {url} {exc}")
-        return ""
+def art_key(url):
+    path = urlparse(url).path
+    d = re.search(r"(20\d{2})[-/](\d{1,2})[-/](\d{1,2})", path)
+    if d:
+        return (1, int(d.group(1)) * 10000 + int(d.group(2)) * 100 + int(d.group(3)), 0)
+    nums = re.findall(r"\d+", path)
+    return (0, 0, int(nums[-1]) if nums else 0)
 
 
-def collect(raw, page_url, articles, pagers, subs, nodes):
-    body = clean(raw)
-    nodes.extend(extract_nodes(body))
+def date_template(url):
+    u = url.split("?")[0].split("#")[0]
+    if re.search(r"(?<!\d)20\d{6}(?!\d)", u):
+        t = re.sub(r"(?<!\d)20\d{6}(?!\d)", "{Y}{M}{D}", u, count=1)
+        t = re.sub(r"/20\d{2}/\d{1,2}/", "/{Y}/{M}/", t, count=1)
+        return re.sub(r"/(\d)-{Y}", "/{I}-{Y}", t, count=1)
+    if re.search(r"/20\d{2}/\d{1,2}/", u):
+        t = re.sub(r"/20\d{2}/\d{1,2}/", "/{Y}/{M}/", u, count=1)
+        t = re.sub(r"/(\d{2})-", "/{D}-", t, count=1)
+        return t if "{" in t else ""
+    return ""
+
+
+def fill(template, day, idx=0):
+    return (template.replace("{I}", str(idx))
+            .replace("{Y}", f"{day.year:04d}")
+            .replace("{M}", f"{day.month:02d}")
+            .replace("{D}", f"{day.day:02d}"))
+
+
+def expand(template):
+    indexes = range(6) if "{I}" in template else [0]
+    for offset in range(DAYS):
+        day = TODAY - datetime.timedelta(days=offset)
+        for idx in indexes:
+            yield fill(template, day, idx)
+
+
+def scan(html_body, page_url, arts, pagers, subs, clash):
+    body = clean(html_body)
     for href in ANCHOR.findall(body):
         if href.startswith(("javascript:", "mailto:", "#", "tel:")):
             continue
@@ -156,49 +180,24 @@ def collect(raw, page_url, articles, pagers, subs, nodes):
         if SKIP.search(link):
             continue
         low = link.lower().split("?")[0]
-        if low.endswith((".txt", ".yaml", ".yml")):
-            if link not in subs:
-                subs.append(link)
+        if low.endswith((".yaml", ".yml")):
+            clash.add(link)
+            continue
+        if low.endswith(".txt"):
+            subs.add(link)
             continue
         if PAGER.search(link):
-            if link not in pagers:
-                pagers.append(link)
+            pagers.add(link)
             continue
         if is_article(link):
-            if link not in articles:
-                articles.append(link)
+            arts.add(link)
     for link in SUB_FILE.findall(body):
-        if link.startswith("http") and link not in subs:
-            subs.append(link)
-
-
-def art_key(url):
-    path = urlparse(url).path
-    d = re.search(r"(\d{4})[-/](\d{1,2})[-/](\d{1,2})", path)
-    if d:
-        return (1, int(d.group(1)) * 10000 + int(d.group(2)) * 100 + int(d.group(3)), 0)
-    nums = re.findall(r"\d+", path)
-    return (0, 0, int(nums[-1]) if nums else 0)
-
-
-def pick_articles(all_articles):
-    by_host = {}
-    for art in all_articles:
-        by_host.setdefault((urlparse(art).hostname or "").lower(), []).append(art)
-    ranked = {h: sorted(items, key=art_key, reverse=True) for h, items in by_host.items()}
-    picked = []
-    for i in range(PER_HOST_ARTICLES):
-        for host, items in ranked.items():
-            if len(picked) >= MAX_ARTICLES:
-                return picked
-            if i < len(items):
-                picked.append(items[i])
-    rest = sorted([a for a in all_articles if a not in picked], key=art_key, reverse=True)
-    for art in rest:
-        if len(picked) >= MAX_ARTICLES:
-            break
-        picked.append(art)
-    return picked[:MAX_ARTICLES]
+        if not link.startswith("http"):
+            continue
+        if link.lower().split("?")[0].endswith((".yaml", ".yml")):
+            clash.add(link)
+        else:
+            subs.add(link)
 
 
 def main():
@@ -211,121 +210,210 @@ def main():
         print("sources.txt empty")
         return 1
 
-    articles, pagers, subs, nodes = [], [], [], []
-
+    arts, pagers, subs = set(), set(), set()
+    clash = set()
+    inline = []
+    page_sources = []
     for src in sources:
-        if left() < 60:
-            print("deadline reached at sources")
-            break
         low = src.lower().split("?")[0]
-        if low.endswith((".txt", ".yaml", ".yml")):
-            if src not in subs:
-                subs.append(src)
-            print(f"src direct {src}")
-            continue
+        if low.endswith((".txt", ".yaml", ".yml")) or "/api/" in low:
+            subs.add(src)
+        else:
+            page_sources.append(src)
+
+    def load_page(url):
         try:
-            body = fetch(src)
+            return url, fetch(url), None
+        except Exception as exc:
+            return url, "", str(exc)
+
+    with ThreadPoolExecutor(max_workers=WORKERS) as pool:
+        for url, body, err in [f.result() for f in [pool.submit(load_page, s) for s in page_sources]]:
+            if err:
+                print(f"src fail {url} {err}")
+                continue
             if "<html" not in body.lower() and "<a " not in body.lower():
                 got = extract_nodes(body)
                 if got:
-                    nodes.extend(got)
-                    print(f"src payload {src} nodes={len(got)}")
+                    inline.extend(got)
+                    print(f"src payload {url} nodes={len(got)}")
                     continue
-            before = len(articles)
-            collect(body, src, articles, pagers, subs, nodes)
-            if len(articles) == before and not subs:
-                rendered = render_page(src)
-                if rendered:
-                    collect(rendered, src, articles, pagers, subs, nodes)
-            print(f"src ok {src} articles={len(articles)} pagers={len(pagers)} subs={len(subs)} nodes={len(nodes)}")
-        except Exception as exc:
-            print(f"src fail {src} {exc}")
+            scan(body, url, arts, pagers, subs, clash)
+            print(f"src ok {url} articles={len(arts)} pagers={len(pagers)}")
 
-    queue = [p for p in pagers]
-    seen = set()
-    followed = 0
-    while queue and followed < MAX_PAGER and left() > 120:
-        page_url = queue.pop(0)
-        if page_url in seen:
-            continue
-        seen.add(page_url)
+    hosts = sorted(set(host_of(a) for a in arts))
+    per_host_pagers = collections.defaultdict(list)
+    for p in pagers:
+        per_host_pagers[host_of(p)].append(p)
+    for h in per_host_pagers:
+        per_host_pagers[h].sort(key=lambda u: (len(u), u))
+
+    shallow = []
+    for h in hosts:
+        shallow.extend(per_host_pagers.get(h, [])[:PAGER_SHALLOW])
+    shallow = list(dict.fromkeys(shallow))
+
+    with ThreadPoolExecutor(max_workers=WORKERS) as pool:
+        for url, body, err in [f.result() for f in [pool.submit(load_page, s) for s in shallow]]:
+            if err:
+                print(f"pager fail {url} {err}")
+                continue
+            scan(body, url, arts, pagers, subs, clash)
+    print(f"shallow pages {len(shallow)} articles={len(arts)}")
+
+    by_host = collections.defaultdict(list)
+    for a in arts:
+        by_host[host_of(a)].append(a)
+
+    sample_targets = []
+    for h, items in by_host.items():
+        sample_targets.extend(sorted(items, key=art_key, reverse=True)[:MAX_SAMPLE_PER_HOST])
+
+    def grab(url):
         try:
-            body = fetch(page_url)
-            collect(body, page_url, articles, pagers, subs, nodes)
-            for link in pagers:
-                if link not in seen and link not in queue:
-                    queue.append(link)
-            followed += 1
-            print(f"pager ok {page_url} articles={len(articles)}")
+            body = fetch(url)
+            found = set()
+            scan(body, url, set(), set(), found, clash)
+            return url, found, None
         except Exception as exc:
-            print(f"pager fail {page_url} {exc}")
+            return url, set(), str(exc)
 
-    picked = pick_articles(list(dict.fromkeys(articles)))
-    print(f"articles total {len(set(articles))} picked {len(picked)}")
+    with ThreadPoolExecutor(max_workers=WORKERS) as pool:
+        for article, found, err in [f.result() for f in [pool.submit(grab, a) for a in sample_targets]]:
+            if err:
+                print(f"sample fail {article} {err}")
+                continue
+            subs.update(found)
 
-    for art in picked:
-        if left() < 90:
-            print("deadline reached at articles")
-            break
+    templates = collections.defaultdict(set)
+    for s in subs:
+        t = date_template(s)
+        if t:
+            templates[host_of(s)].add(t)
+    print(f"templates {sum(len(v) for v in templates.values())} hosts={len(templates)}")
+
+    def probe(t):
+        url = fill(t, TODAY - datetime.timedelta(days=1))
         try:
-            body = fetch(art)
-            before_sub, before_node = len(subs), len(nodes)
-            collect(body, art, [], [], subs, nodes)
-            if len(subs) == before_sub and len(nodes) == before_node:
-                rendered = render_page(art)
-                if rendered:
-                    collect(rendered, art, [], [], subs, nodes)
-            print(f"article ok {art} subs+={len(subs) - before_sub} nodes+={len(nodes) - before_node}")
-        except Exception as exc:
-            print(f"article fail {art} {exc}")
+            body = fetch(url)
+            return t, len(body.strip()) >= 40
+        except Exception:
+            return t, False
 
-    clash = []
-    targets = []
-    for link in dict.fromkeys(subs):
-        low = link.lower().split("?")[0]
-        if low.endswith((".yaml", ".yml")):
-            clash.append(link)
+    valid = []
+    all_t = [(h, t) for h, ts in templates.items() for t in sorted(ts)]
+    if all_t:
+        with ThreadPoolExecutor(max_workers=WORKERS) as pool:
+            for t, ok in [f.result() for f in [pool.submit(probe, t) for _, t in all_t]]:
+                if ok:
+                    valid.append(t)
+                else:
+                    print(f"probe dead {t}")
+    print(f"valid templates {len(valid)}/{len(all_t)}")
+
+    expanded = 0
+    for t in sorted(valid):
+        for u in expand(t):
+            if len(subs) >= MAX_SUBS:
+                break
+            if u not in subs:
+                subs.add(u)
+                expanded += 1
+    print(f"expanded {expanded} subs={len(subs)}")
+
+    covered = set(host_of(t) for t in valid)
+    no_template_hosts = []
+    for h in by_host:
+        base = h.replace("www.", "")
+        if any(base == c.replace("www.", "") or base.endswith("." + c.replace("www.", ""))
+               or c.replace("www.", "").endswith("." + base) for c in covered):
             continue
-        targets.append(link)
-    targets = targets[:MAX_SUBS]
-    print(f"subs total {len(subs)} fetch {len(targets)} clash {len(clash)}")
+        no_template_hosts.append(h)
+
+    if no_template_hosts:
+        deep_pages = []
+        for h in no_template_hosts:
+            deep_pages.extend([p for p in per_host_pagers.get(h, []) if p not in shallow][:PAGER_DEEP])
+        deep_pages = list(dict.fromkeys(deep_pages))
+        with ThreadPoolExecutor(max_workers=WORKERS) as pool:
+            for url, body, err in [f.result() for f in [pool.submit(load_page, s) for s in deep_pages]]:
+                if err:
+                    continue
+                scan(body, url, arts, pagers, subs, clash)
+        print(f"deep pages {len(deep_pages)} articles={len(arts)}")
+
+        pending = []
+        for h in no_template_hosts:
+            items = [a for a in by_host[h] if date_of(a) is None or date_of(a) >= CUTOFF]
+            pending.extend(sorted(items, key=art_key, reverse=True)[:MAX_ARTICLES_PER_HOST])
+
+        with ThreadPoolExecutor(max_workers=WORKERS) as pool:
+            for article, found, err in [f.result() for f in [pool.submit(grab, a) for a in pending]]:
+                if err:
+                    continue
+                subs.update(found)
+        print(f"deep articles {len(pending)} subs={len(subs)}")
+
+    targets = sorted(subs)[:MAX_SUBS]
+    clash = sorted(clash)[:300]
+    print(f"subs total {len(subs)} fetch {len(targets)} yaml {len(clash)}")
+
+    records = [(uri, None) for uri in inline]
+    ok = 0
 
     def pull(link):
         try:
-            return link, extract_nodes(fetch(link)), ""
+            return link, extract_nodes(fetch(link)), None
         except Exception as exc:
             return link, [], str(exc)
 
-    done = 0
     with ThreadPoolExecutor(max_workers=WORKERS) as pool:
         futures = [pool.submit(pull, link) for link in targets]
         for fut in as_completed(futures):
             link, got, err = fut.result()
-            done += 1
             if err:
-                print(f"sub fail {link} {err}")
                 continue
-            nodes.extend(got)
-            if got:
-                print(f"sub ok {link} nodes={len(got)}")
+            ok += 1
+            stamp = date_of(link)
+            records.extend((uri, stamp) for uri in got)
+    print(f"subs fetched {ok}/{len(targets)} raw={len(records)}")
 
     uniq = {}
-    for uri in nodes:
-        uniq.setdefault(hashlib.sha1(uri.split("#")[0].strip().encode("utf-8", "ignore")).hexdigest(), uri)
+    for uri, stamp in records:
+        key = hashlib.sha1(uri.split("#")[0].strip().encode("utf-8", "ignore")).hexdigest()
+        cur = uniq.get(key)
+        if cur is None or (stamp and (cur[1] is None or stamp > cur[1])):
+            uniq[key] = (uri, stamp)
+
     all_nodes = list(uniq.values())
+    fresh_nodes = [u for u, d in all_nodes if d is None or d >= FRESH]
 
     os.makedirs(OUT_DIR, exist_ok=True)
-    plain = "\n".join(all_nodes) + ("\n" if all_nodes else "")
-    open(os.path.join(OUT_DIR, "all.txt"), "w", encoding="utf-8").write(plain)
-    open(os.path.join(OUT_DIR, "sub.txt"), "w", encoding="utf-8").write(
-        base64.b64encode(plain.encode("utf-8")).decode("ascii"))
-    open(os.path.join(OUT_DIR, "clash_links.txt"), "w", encoding="utf-8").write(
-        "\n".join(dict.fromkeys(clash)) + ("\n" if clash else ""))
 
-    summary = {"sources": len(sources), "pagers": followed, "articles": len(picked),
-               "sub_links": len(subs), "raw": len(nodes), "nodes": len(all_nodes),
-               "clash_links": len(clash),
-               "updated": time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime())}
+    def dump(name, items):
+        plain = "\n".join(items) + ("\n" if items else "")
+        open(os.path.join(OUT_DIR, name), "w", encoding="utf-8").write(plain)
+        return plain
+
+    plain_all = dump("all.txt", [u for u, _ in all_nodes])
+    open(os.path.join(OUT_DIR, "sub.txt"), "w", encoding="utf-8").write(
+        base64.b64encode(plain_all.encode("utf-8")).decode("ascii"))
+    plain_fresh = dump("fresh.txt", fresh_nodes)
+    open(os.path.join(OUT_DIR, "fresh_b64.txt"), "w", encoding="utf-8").write(
+        base64.b64encode(plain_fresh.encode("utf-8")).decode("ascii"))
+    dump("clash_links.txt", clash)
+
+    dates = [d for _, d in all_nodes if d]
+    summary = {
+        "sources": len(sources),
+        "sub_links": len(subs),
+        "subs_fetched": ok,
+        "nodes": len(all_nodes),
+        "nodes_fresh7": len(fresh_nodes),
+        "days_window": DAYS,
+        "oldest_node_date": min(dates).isoformat() if dates else None,
+        "updated": time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime()),
+    }
     open(os.path.join(OUT_DIR, "status.json"), "w", encoding="utf-8").write(
         json.dumps(summary, ensure_ascii=False, indent=2))
     print(json.dumps(summary, ensure_ascii=False))
