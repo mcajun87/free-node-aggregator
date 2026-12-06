@@ -12,7 +12,7 @@ concurrency:
 jobs:
   sync:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - name: render-deps
@@ -20,6 +20,8 @@ jobs:
           python3 -m pip install --quiet playwright
           python3 -m playwright install --with-deps chromium
       - name: sync
+        env:
+          SYNC_DAYS: "90"
         run: python3 sync_nodes.py
       - name: commit
         run: |
