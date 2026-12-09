@@ -14,3 +14,4 @@ https://raw.githubusercontent.com/free18/v2ray/main/v.txt
 https://raw.githubusercontent.com/free-nodes/v2rayfree/main/sub
 https://raw.githubusercontent.com/Barabama/FreeNodes/main/nodes/merged.txt
 https://raw.githubusercontent.com/bushilian/bushilian/main/sub
+https://raw.githubusercontent.com/Pawdroid/Free-servers/main/sub
