@@ -25,46 +25,42 @@
 
 <!-- sub-begin -->
 
-> 本段由工作流每次运行自动重写，请勿手改。最后更新 2026-12-10 06:48 UTC ｜ 抓取 48577 ｜ 探活 8790 ｜ 7 天内 4628 ｜ 安卓 300 ｜ 均延迟 116 ms
+> 本段由工作流每次运行自动重写，请勿手改。最后更新 2026-12-10 07:06 UTC ｜ 抓取 48577 ｜ 探活 8781 ｜ 7 天内 4627 ｜ 安卓 300 ｜ 均延迟 123 ms
 
 **主订阅（90 天全量）** — 已探活、按连接延迟排序，桌面端 v2rayN 用这个
 
 ```
+https://gh-proxy.com/https://raw.githubusercontent.com/mcajun87/free-node-aggregator/main/sub/sub.txt
 https://raw.githubusercontent.com/mcajun87/free-node-aggregator/main/sub/sub.txt
 https://fastly.jsdelivr.net/gh/mcajun87/free-node-aggregator@main/sub/sub.txt
-https://gcore.jsdelivr.net/gh/mcajun87/free-node-aggregator@main/sub/sub.txt
-https://gh-proxy.com/https://raw.githubusercontent.com/mcajun87/free-node-aggregator/main/sub/sub.txt
 ```
 
 **安卓端订阅（精简）** — 精选 300 条，全部探活通过，单主机去重，手机上不卡
 
 ```
+https://gh-proxy.com/https://raw.githubusercontent.com/mcajun87/free-node-aggregator/main/sub/sub-mini.txt
 https://raw.githubusercontent.com/mcajun87/free-node-aggregator/main/sub/sub-mini.txt
 https://fastly.jsdelivr.net/gh/mcajun87/free-node-aggregator@main/sub/sub-mini.txt
-https://gcore.jsdelivr.net/gh/mcajun87/free-node-aggregator@main/sub/sub-mini.txt
-https://gh-proxy.com/https://raw.githubusercontent.com/mcajun87/free-node-aggregator/main/sub/sub-mini.txt
 ```
 
 **副订阅（7 天内）** — 只要新鲜节点，约 2.5 MB，主订阅没更新时用它
 
 ```
+https://gh-proxy.com/https://raw.githubusercontent.com/mcajun87/free-node-aggregator/main/sub/fresh_b64.txt
 https://raw.githubusercontent.com/mcajun87/free-node-aggregator/main/sub/fresh_b64.txt
 https://fastly.jsdelivr.net/gh/mcajun87/free-node-aggregator@main/sub/fresh_b64.txt
-https://gcore.jsdelivr.net/gh/mcajun87/free-node-aggregator@main/sub/fresh_b64.txt
-https://gh-proxy.com/https://raw.githubusercontent.com/mcajun87/free-node-aggregator/main/sub/fresh_b64.txt
 ```
 
 
 **国内实测订阅** — 在本机网络探活 3000 条（输入 25890，均延迟 498 ms，2026-12-10 14:21 CST 更新）
 
 ```
+https://gh-proxy.com/https://raw.githubusercontent.com/mcajun87/free-node-aggregator/main/sub/sub-cn.txt
 https://raw.githubusercontent.com/mcajun87/free-node-aggregator/main/sub/sub-cn.txt
 https://fastly.jsdelivr.net/gh/mcajun87/free-node-aggregator@main/sub/sub-cn.txt
-https://gcore.jsdelivr.net/gh/mcajun87/free-node-aggregator@main/sub/sub-cn.txt
-https://gh-proxy.com/https://raw.githubusercontent.com/mcajun87/free-node-aggregator/main/sub/sub-cn.txt
 ```
 
-每个订阅给了 4 个入口，从上往下试：`raw.githubusercontent.com` 要代理，`fastly.jsdelivr.net` 与 `gcore.jsdelivr.net` 国内可直连，`gh-proxy.com` 是兜底。内容完全一样，哪条打不开就换下一条。
+每个订阅给了 3 个入口，从上往下试。`gh-proxy.com` 国内可直连、实测最稳（10 MB 主订阅 3 秒下完）；`raw.githubusercontent.com` 更快但国内要挂代理；`fastly.jsdelivr.net` 只适合 3 MB 以内的小文件，主订阅这种 10 MB 的会被截断，别用它。
 <!-- sub-end -->
 
 ## 本地测速

@@ -3,12 +3,12 @@
   "sub_links": 3232,
   "subs_fetched": 3013,
   "nodes": 48577,
-  "nodes_fresh7": 4628,
-  "nodes_alive": 8790,
-  "nodes_dropped": 22687,
-  "probe_avg_ms": 116,
+  "nodes_fresh7": 4627,
+  "nodes_alive": 8781,
+  "nodes_dropped": 22708,
+  "probe_avg_ms": 123,
   "days_window": 90,
   "oldest_node_date": "2026-09-12",
-  "updated": "2026-12-10 06:48 UTC",
+  "updated": "2026-12-10 07:06 UTC",
   "nodes_mini": 300
 }
