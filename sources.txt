@@ -15,3 +15,5 @@ https://raw.githubusercontent.com/free-nodes/v2rayfree/main/sub
 https://raw.githubusercontent.com/Barabama/FreeNodes/main/nodes/merged.txt
 https://raw.githubusercontent.com/bushilian/bushilian/main/sub
 https://raw.githubusercontent.com/Pawdroid/Free-servers/main/sub
+https://ghfast.top/https://raw.githubusercontent.com/free18/v2ray/refs/heads/main/v.txt
+https://fastly.jsdelivr.net/gh/freenodes/freenodes@main/clash.yaml
