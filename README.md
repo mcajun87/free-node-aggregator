@@ -23,18 +23,8 @@
 
 ## 订阅地址
 
-raw 直连（推荐，取到的一定是当次结果）：
-
-```
-https://raw.githubusercontent.com/mcajun87/free-node-aggregator/main/sub/sub.txt
-https://raw.githubusercontent.com/mcajun87/free-node-aggregator/main/sub/fresh_b64.txt
-```
-
-jsDelivr CDN（有缓存，可能落后一个版本）：
-
-```
-https://cdn.jsdelivr.net/gh/mcajun87/free-node-aggregator@main/sub/sub.txt
-```
+<!-- sub-begin -->
+<!-- sub-end -->
 
 ## 本地测速
 
