@@ -6,6 +6,7 @@ import html as htmlmod
 import json
 import os
 import re
+import socket
 import sys
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -16,6 +17,12 @@ SOURCES = "sources.txt"
 OUT_DIR = "sub"
 REPO = "mcajun87/free-node-aggregator"
 MINI_MAX = int(os.environ.get("MINI_MAX", "300"))
+PROBE_ON = os.environ.get("PROBE_ON", "1") == "1"
+PROBE_WORKERS = int(os.environ.get("PROBE_WORKERS", "300"))
+PROBE_TIMEOUT = float(os.environ.get("PROBE_TIMEOUT", "4"))
+PROBE_TRIES = int(os.environ.get("PROBE_TRIES", "2"))
+PROBE_BUDGET = int(os.environ.get("PROBE_BUDGET", "900"))
+UDP_SCHEMES = {"hysteria2", "hy2", "tuic", "wireguard"}
 MINI_PREF = ["trojan", "vless", "vmess", "ssr"]
 MINI_SKIP = {"ss", "hysteria2", "hy2", "tuic", "wireguard"}
 HTTP_TIMEOUT = 20
@@ -216,6 +223,87 @@ def probe_host(uri):
     return h.lower()
 
 
+def node_endpoint(uri):
+    scheme = node_scheme(uri)
+    try:
+        if scheme == "vmess":
+            body = uri[8:].split("#")[0].strip()
+            body += "=" * (-len(body) % 4)
+            obj = json.loads(base64.b64decode(body).decode("utf-8", "ignore"))
+            return (str(obj.get("add", "")).lower(), int(obj.get("port", 0)))
+        if scheme == "ss":
+            body = uri[5:].split("#")[0]
+            if "@" not in body:
+                body += "=" * (-len(body) % 4)
+                body = base64.b64decode(body).decode("utf-8", "ignore")
+            host, port = body.rsplit("@", 1)[1].rsplit(":", 1)
+            return (host.lower(), int(port.split("/")[0]))
+        if scheme == "ssr":
+            body = uri[6:].split("#")[0]
+            body += "=" * (-len(body) % 4)
+            parts = base64.b64decode(body).decode("utf-8", "ignore").split(":")
+            return (parts[0].lower(), int(parts[1]))
+        p = urlparse(uri)
+        if not p.hostname:
+            return None
+        return (p.hostname.lower(), p.port or 443)
+    except Exception:
+        return None
+
+
+def tcp_ping(hp, timeout):
+    start = time.time()
+    try:
+        sock = socket.create_connection(hp, timeout=timeout)
+        sock.close()
+        return int((time.time() - start) * 1000)
+    except Exception:
+        return None
+
+
+def probe_nodes(uris, budget):
+    endpoints = {}
+    for uri in uris:
+        if node_scheme(uri) in UDP_SCHEMES:
+            continue
+        hp = node_endpoint(uri)
+        if not hp or not hp[0] or not hp[1]:
+            continue
+        endpoints.setdefault(hp, []).append(uri)
+
+    targets = list(endpoints)
+    deadline = time.time() + budget
+
+    def sweep(batch, conc, tmo):
+        res = {}
+        with ThreadPoolExecutor(max_workers=conc) as ex:
+            futs = {ex.submit(tcp_ping, hp, tmo): hp for hp in batch}
+            for fut in as_completed(futs):
+                res[futs[fut]] = fut.result()
+                if time.time() > deadline:
+                    for rest in futs:
+                        rest.cancel()
+                    break
+        return res
+
+    first = sweep(targets, PROBE_WORKERS, PROBE_TIMEOUT)
+    retry = [hp for hp, v in first.items() if v is None]
+    if retry and PROBE_TRIES > 1:
+        first.update(sweep(retry, max(50, PROBE_WORKERS // 4), PROBE_TIMEOUT))
+
+    ok = {hp: v for hp, v in first.items() if v is not None}
+    out = {}
+    for hp, users in endpoints.items():
+        if hp in ok:
+            for uri in users:
+                out[uri] = ok[hp]
+    avg = int(sum(ok.values()) / len(ok)) if ok else None
+    stat = {"probed": len(targets), "alive": len(ok),
+            "dead": len(targets) - len(ok), "avg_ms": avg}
+    print("probe %s" % json.dumps(stat, ensure_ascii=False))
+    return out, stat
+
+
 def build_mini(fresh_nodes, limit):
     buckets = collections.OrderedDict((s, []) for s in MINI_PREF)
     other = []
@@ -267,13 +355,14 @@ def render_sub_block(summary, mini_count):
 
     out = ["<!-- sub-begin -->", ""]
     out.append(
-        "> 本段由工作流每次运行自动重写，请勿手改。最后更新 %s ｜ 全量 %d ｜ 7 天内 %d ｜ 安卓 %d"
-        % (summary["updated"], summary["nodes"], summary["nodes_fresh7"], mini_count)
+        "> 本段由工作流每次运行自动重写，请勿手改。最后更新 %s ｜ 抓取 %d ｜ 探活 %d ｜ 7 天内 %d ｜ 安卓 %d ｜ 均延迟 %s ms"
+        % (summary["updated"], summary["nodes"], summary.get("nodes_alive", 0),
+           summary["nodes_fresh7"], mini_count, summary.get("probe_avg_ms"))
     )
     out.append("")
     for title, note, name in (
-        ("主订阅（90 天全量）", "节点最全，约 18 MB，桌面端 v2rayN 用这个", "sub.txt"),
-        ("安卓端订阅（精简）", "精选 %d 条，单主机去重，手机上不卡" % mini_count, "sub-mini.txt"),
+        ("主订阅（90 天全量）", "已探活、按连接延迟排序，桌面端 v2rayN 用这个", "sub.txt"),
+        ("安卓端订阅（精简）", "精选 %d 条，全部探活通过，单主机去重，手机上不卡" % mini_count, "sub-mini.txt"),
         ("副订阅（7 天内）", "只要新鲜节点，约 2.5 MB，主订阅没更新时用它", "fresh_b64.txt"),
     ):
         out.append("**%s** — %s" % (title, note))
@@ -489,7 +578,20 @@ def main():
             uniq[key] = (uri, stamp)
 
     all_nodes = list(uniq.values())
-    fresh_nodes = [u for u, d in all_nodes if d is None or d >= FRESH]
+
+    probe_ms, probe_stat = {}, {}
+    kept = list(all_nodes)
+    if PROBE_ON:
+        probe_ms, probe_stat = probe_nodes([u for u, _ in all_nodes], PROBE_BUDGET)
+        rate = probe_stat["alive"] / probe_stat["probed"] if probe_stat["probed"] else 1
+        if rate < 0.05:
+            probe_stat["aborted"] = True
+        else:
+            kept = [(u, d) for u, d in all_nodes
+                    if node_scheme(u) in UDP_SCHEMES or u in probe_ms]
+
+    kept.sort(key=lambda it: (probe_ms.get(it[0]) is None, probe_ms.get(it[0]) or 0))
+    fresh_nodes = [u for u, d in kept if d is None or d >= FRESH]
 
     os.makedirs(OUT_DIR, exist_ok=True)
 
@@ -498,7 +600,7 @@ def main():
         open(os.path.join(OUT_DIR, name), "w", encoding="utf-8").write(plain)
         return plain
 
-    plain_all = dump("all.txt", [u for u, _ in all_nodes])
+    plain_all = dump("all.txt", [u for u, _ in kept])
     open(os.path.join(OUT_DIR, "sub.txt"), "w", encoding="utf-8").write(
         base64.b64encode(plain_all.encode("utf-8")).decode("ascii"))
     plain_fresh = dump("fresh.txt", fresh_nodes)
@@ -518,6 +620,9 @@ def main():
         "subs_fetched": ok,
         "nodes": len(all_nodes),
         "nodes_fresh7": len(fresh_nodes),
+        "nodes_alive": probe_stat.get("alive", 0),
+        "nodes_dropped": len(all_nodes) - len(kept),
+        "probe_avg_ms": probe_stat.get("avg_ms"),
         "days_window": DAYS,
         "oldest_node_date": min(dates).isoformat() if dates else None,
         "updated": time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime()),
