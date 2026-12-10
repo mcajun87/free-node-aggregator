@@ -216,15 +216,38 @@ def probe_host(uri):
 
 
 def build_mini(fresh_nodes, limit):
-    pref = {s: i for i, s in enumerate(MINI_PREF)}
+    buckets = collections.OrderedDict((s, []) for s in MINI_PREF)
+    other = []
+    for uri in fresh_nodes:
+        s = node_scheme(uri)
+        if s in buckets:
+            buckets[s].append(uri)
+        else:
+            other.append(uri)
+
     picked, seen = [], set()
-    for uri in sorted(fresh_nodes, key=lambda u: pref.get(node_scheme(u), 99)):
-        h = probe_host(uri)
-        if not h or len(h) > 60 or h in seen:
-            continue
-        seen.add(h)
-        picked.append(uri)
-        if len(picked) >= limit:
+
+    def take(pool):
+        while pool:
+            uri = pool.pop(0)
+            h = probe_host(uri)
+            if not h or len(h) > 60 or h in seen:
+                continue
+            seen.add(h)
+            return uri
+        return None
+
+    while len(picked) < limit:
+        progressed = False
+        for s in list(buckets.keys()) + ["other"]:
+            if len(picked) >= limit:
+                break
+            pool = other if s == "other" else buckets[s]
+            uri = take(pool)
+            if uri:
+                picked.append(uri)
+                progressed = True
+        if not progressed:
             break
     return picked
 
