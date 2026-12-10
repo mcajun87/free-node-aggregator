@@ -23,19 +23,16 @@ def fetch(url, raw=False):
 
 
 def load_nodes():
-    for path in ("sub/sub.txt",):
-        if os.path.exists(path) and os.path.getsize(path) > 1_000_000:
-            blob = open(path, "rb").read()
+    blob = b""
+    for mirror in MIRRORS:
+        try:
+            blob = fetch(mirror % sn.REPO)
+            print("source", mirror.split("/gh/")[-1].split("https://")[-1][:60])
             break
-    else:
-        blob = b""
-    if not blob:
-        for mirror in MIRRORS:
-            try:
-                blob = fetch(mirror % sn.REPO)
-                break
-            except Exception as exc:
-                print("mirror miss", exc)
+        except Exception as exc:
+            print("mirror miss", exc)
+    if not blob and os.path.exists("sub/sub.txt"):
+        blob = open("sub/sub.txt", "rb").read()
     if not blob:
         raise SystemExit("no subscription available")
     blob = blob.strip()
