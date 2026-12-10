@@ -68,7 +68,12 @@ def push_one(path, message, tok, tries=4):
             req = urllib.request.Request(url + "?t=%d" % time.time(),
                                          headers={"Authorization": "Bearer " + tok,
                                                   "Accept": "application/vnd.github+json", **UA})
-            sha = json.loads(urllib.request.urlopen(req, timeout=90).read()).get("sha")
+            try:
+                sha = json.loads(urllib.request.urlopen(req, timeout=90).read()).get("sha")
+            except urllib.error.HTTPError as exc:
+                if exc.code != 404:  # 404 = 远端还没有这个文件，直接新建
+                    raise
+                sha = None
             body = {"message": message, "branch": "main", "content": content}
             if sha:
                 body["sha"] = sha
