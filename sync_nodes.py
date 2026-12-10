@@ -14,6 +14,9 @@ from urllib.request import Request, urlopen
 
 SOURCES = "sources.txt"
 OUT_DIR = "sub"
+REPO = "mcajun87/free-node-aggregator"
+MINI_MAX = int(os.environ.get("MINI_MAX", "300"))
+MINI_PREF = ["trojan", "vless", "vmess", "ssr", "ss", "hysteria2", "hy2", "tuic"]
 HTTP_TIMEOUT = 20
 DAYS = int(os.environ.get("SYNC_DAYS", "90"))
 PAGER_SHALLOW = 2
@@ -198,6 +201,80 @@ def scan(html_body, page_url, arts, pagers, subs, clash):
             clash.add(link)
         else:
             subs.add(link)
+
+
+def node_scheme(uri):
+    return uri.split("://")[0].lower()
+
+
+def probe_host(uri):
+    try:
+        h = urlparse(uri).hostname or ""
+    except Exception:
+        return ""
+    return h.lower()
+
+
+def build_mini(fresh_nodes, limit):
+    pref = {s: i for i, s in enumerate(MINI_PREF)}
+    picked, seen = [], set()
+    for uri in sorted(fresh_nodes, key=lambda u: pref.get(node_scheme(u), 99)):
+        h = probe_host(uri)
+        if not h or len(h) > 60 or h in seen:
+            continue
+        seen.add(h)
+        picked.append(uri)
+        if len(picked) >= limit:
+            break
+    return picked
+
+
+def render_sub_block(summary, mini_count):
+    def trio(name):
+        raw = "https://raw.githubusercontent.com/%s/main/sub/%s" % (REPO, name)
+        return [
+            raw,
+            "https://fastly.jsdelivr.net/gh/%s@main/sub/%s" % (REPO, name),
+            "https://gcore.jsdelivr.net/gh/%s@main/sub/%s" % (REPO, name),
+            "https://gh-proxy.com/" + raw,
+        ]
+
+    out = ["<!-- sub-begin -->", ""]
+    out.append(
+        "> 本段由工作流每次运行自动重写，请勿手改。最后更新 %s ｜ 全量 %d ｜ 7 天内 %d ｜ 安卓 %d"
+        % (summary["updated"], summary["nodes"], summary["nodes_fresh7"], mini_count)
+    )
+    out.append("")
+    for title, note, name in (
+        ("主订阅（90 天全量）", "节点最全，约 18 MB，桌面端 v2rayN 用这个", "sub.txt"),
+        ("安卓端订阅（精简）", "精选 %d 条，单主机去重，手机上不卡" % mini_count, "sub-mini.txt"),
+        ("副订阅（7 天内）", "只要新鲜节点，约 2.5 MB，主订阅没更新时用它", "fresh_b64.txt"),
+    ):
+        out.append("**%s** — %s" % (title, note))
+        out.append("")
+        out.append("```")
+        out += trio(name)
+        out.append("```")
+        out.append("")
+    out.append(
+        "每个订阅给了 4 个入口，从上往下试：`raw.githubusercontent.com` 要代理，"
+        "`fastly.jsdelivr.net` 与 `gcore.jsdelivr.net` 国内可直连，"
+        "`gh-proxy.com` 是兜底。内容完全一样，哪条打不开就换下一条。"
+    )
+    out.append("<!-- sub-end -->")
+    return "\n".join(out)
+
+
+def update_readme(summary, mini_count):
+    if not os.path.exists("README.md"):
+        return
+    readme = open("README.md", encoding="utf-8").read()
+    block = render_sub_block(summary, mini_count)
+    if "<!-- sub-begin -->" in readme and "<!-- sub-end -->" in readme:
+        readme = re.sub(r"<!-- sub-begin -->.*?<!-- sub-end -->", block, readme, flags=re.S)
+    else:
+        readme = readme.rstrip() + "\n\n## 订阅地址\n\n" + block + "\n"
+    open("README.md", "w", encoding="utf-8").write(readme)
 
 
 def main():
@@ -401,6 +478,11 @@ def main():
     plain_fresh = dump("fresh.txt", fresh_nodes)
     open(os.path.join(OUT_DIR, "fresh_b64.txt"), "w", encoding="utf-8").write(
         base64.b64encode(plain_fresh.encode("utf-8")).decode("ascii"))
+
+    mini_nodes = build_mini(fresh_nodes, MINI_MAX)
+    plain_mini = dump("mini.txt", mini_nodes)
+    open(os.path.join(OUT_DIR, "sub-mini.txt"), "w", encoding="utf-8").write(
+        base64.b64encode(plain_mini.encode("utf-8")).decode("ascii"))
     dump("clash_links.txt", clash)
 
     dates = [d for _, d in all_nodes if d]
@@ -414,8 +496,10 @@ def main():
         "oldest_node_date": min(dates).isoformat() if dates else None,
         "updated": time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime()),
     }
+    summary["nodes_mini"] = len(mini_nodes)
     open(os.path.join(OUT_DIR, "status.json"), "w", encoding="utf-8").write(
         json.dumps(summary, ensure_ascii=False, indent=2))
+    update_readme(summary, len(mini_nodes))
     print(json.dumps(summary, ensure_ascii=False))
     return 0
 
