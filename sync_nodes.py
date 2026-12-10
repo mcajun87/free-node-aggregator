@@ -371,6 +371,18 @@ def render_sub_block(summary, mini_count):
         out += trio(name)
         out.append("```")
         out.append("")
+    cn_meta = "sub/sub-cn.json"
+    if os.path.exists(cn_meta):
+        meta = json.load(open(cn_meta, encoding="utf-8"))
+        out.append("")
+        out.append("**国内实测订阅** — 在本机网络探活 %d 条（输入 %d，均延迟 %s ms，%s 更新）"
+                   % (meta.get("nodes", 0), meta.get("input", 0), meta.get("avg_ms"), meta.get("updated")))
+        out.append("")
+        out.append("```")
+        out += trio("sub-cn.txt")
+        out.append("```")
+        out.append("")
+
     out.append(
         "每个订阅给了 4 个入口，从上往下试：`raw.githubusercontent.com` 要代理，"
         "`fastly.jsdelivr.net` 与 `gcore.jsdelivr.net` 国内可直连，"
