@@ -23,6 +23,7 @@ jobs:
         env:
           SYNC_DAYS: "90"
           MINI_MAX: "300"
+          CLASH_MAX: "1200"
         run: python3 sync_nodes.py
       - name: commit
         run: |
@@ -34,6 +35,6 @@ jobs:
       - name: purge-cdn
         if: always()
         run: |
-          for f in sub/sub.txt sub/sub-mini.txt sub/fresh_b64.txt sub/status.json; do
+          for f in sub/sub.txt sub/sub-mini.txt sub/fresh_b64.txt sub/clash.yaml sub/status.json; do
             curl -s "https://purge.jsdelivr.net/gh/${{ github.repository }}@main/$f" > /dev/null || true
           done
