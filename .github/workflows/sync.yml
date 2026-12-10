@@ -22,17 +22,18 @@ jobs:
       - name: sync
         env:
           SYNC_DAYS: "90"
+          MINI_MAX: "300"
         run: python3 sync_nodes.py
       - name: commit
         run: |
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
-          git add sub
+          git add sub README.md
           git diff --cached --quiet || git commit -m "sync $(date -u +%Y%m%d-%H%M)"
           git push
       - name: purge-cdn
         if: always()
         run: |
-          for f in sub/sub.txt sub/all.txt sub/status.json; do
+          for f in sub/sub.txt sub/sub-mini.txt sub/fresh_b64.txt sub/status.json; do
             curl -s "https://purge.jsdelivr.net/gh/${{ github.repository }}@main/$f" > /dev/null || true
           done
