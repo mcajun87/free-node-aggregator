@@ -16,7 +16,8 @@ SOURCES = "sources.txt"
 OUT_DIR = "sub"
 REPO = "mcajun87/free-node-aggregator"
 MINI_MAX = int(os.environ.get("MINI_MAX", "300"))
-MINI_PREF = ["trojan", "vless", "vmess", "ssr", "ss", "hysteria2", "hy2", "tuic"]
+MINI_PREF = ["trojan", "vless", "vmess", "ssr"]
+MINI_SKIP = {"ss", "hysteria2", "hy2", "tuic", "wireguard"}
 HTTP_TIMEOUT = 20
 DAYS = int(os.environ.get("SYNC_DAYS", "90"))
 PAGER_SHALLOW = 2
@@ -220,6 +221,8 @@ def build_mini(fresh_nodes, limit):
     other = []
     for uri in fresh_nodes:
         s = node_scheme(uri)
+        if s in MINI_SKIP:
+            continue
         if s in buckets:
             buckets[s].append(uri)
         else:
