@@ -25,7 +25,7 @@
 
 <!-- sub-begin -->
 
-> 本段由工作流每次运行自动重写，请勿手改。最后更新 2026-12-10 04:56 UTC ｜ 抓取 48611 ｜ 探活 8798 ｜ 7 天内 4648 ｜ 安卓 300 ｜ 均延迟 107 ms
+> 本段由工作流每次运行自动重写，请勿手改。最后更新 2026-12-10 06:48 UTC ｜ 抓取 48577 ｜ 探活 8790 ｜ 7 天内 4628 ｜ 安卓 300 ｜ 均延迟 116 ms
 
 **主订阅（90 天全量）** — 已探活、按连接延迟排序，桌面端 v2rayN 用这个
 
@@ -52,6 +52,16 @@ https://raw.githubusercontent.com/mcajun87/free-node-aggregator/main/sub/fresh_b
 https://fastly.jsdelivr.net/gh/mcajun87/free-node-aggregator@main/sub/fresh_b64.txt
 https://gcore.jsdelivr.net/gh/mcajun87/free-node-aggregator@main/sub/fresh_b64.txt
 https://gh-proxy.com/https://raw.githubusercontent.com/mcajun87/free-node-aggregator/main/sub/fresh_b64.txt
+```
+
+
+**国内实测订阅** — 在本机网络探活 3000 条（输入 25890，均延迟 498 ms，2026-12-10 14:21 CST 更新）
+
+```
+https://raw.githubusercontent.com/mcajun87/free-node-aggregator/main/sub/sub-cn.txt
+https://fastly.jsdelivr.net/gh/mcajun87/free-node-aggregator@main/sub/sub-cn.txt
+https://gcore.jsdelivr.net/gh/mcajun87/free-node-aggregator@main/sub/sub-cn.txt
+https://gh-proxy.com/https://raw.githubusercontent.com/mcajun87/free-node-aggregator/main/sub/sub-cn.txt
 ```
 
 每个订阅给了 4 个入口，从上往下试：`raw.githubusercontent.com` 要代理，`fastly.jsdelivr.net` 与 `gcore.jsdelivr.net` 国内可直连，`gh-proxy.com` 是兜底。内容完全一样，哪条打不开就换下一条。
