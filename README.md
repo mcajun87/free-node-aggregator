@@ -25,9 +25,9 @@
 
 <!-- sub-begin -->
 
-> 本段由工作流每次运行自动重写，请勿手改。最后更新 2026-12-10 04:30 UTC ｜ 全量 48616 ｜ 7 天内 7841 ｜ 安卓 300
+> 本段由工作流每次运行自动重写，请勿手改。最后更新 2026-12-10 04:56 UTC ｜ 抓取 48611 ｜ 探活 8798 ｜ 7 天内 4648 ｜ 安卓 300 ｜ 均延迟 107 ms
 
-**主订阅（90 天全量）** — 节点最全，约 18 MB，桌面端 v2rayN 用这个
+**主订阅（90 天全量）** — 已探活、按连接延迟排序，桌面端 v2rayN 用这个
 
 ```
 https://raw.githubusercontent.com/mcajun87/free-node-aggregator/main/sub/sub.txt
@@ -36,7 +36,7 @@ https://gcore.jsdelivr.net/gh/mcajun87/free-node-aggregator@main/sub/sub.txt
 https://gh-proxy.com/https://raw.githubusercontent.com/mcajun87/free-node-aggregator/main/sub/sub.txt
 ```
 
-**安卓端订阅（精简）** — 精选 300 条，单主机去重，手机上不卡
+**安卓端订阅（精简）** — 精选 300 条，全部探活通过，单主机去重，手机上不卡
 
 ```
 https://raw.githubusercontent.com/mcajun87/free-node-aggregator/main/sub/sub-mini.txt
