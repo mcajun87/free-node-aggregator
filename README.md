@@ -25,7 +25,7 @@
 
 <!-- sub-begin -->
 
-> 本段由工作流每次运行自动重写，请勿手改。最后更新 2026-12-10 07:06 UTC ｜ 抓取 48577 ｜ 探活 8781 ｜ 7 天内 4627 ｜ 安卓 300 ｜ 均延迟 123 ms
+> 本段由工作流每次运行自动重写，请勿手改。最后更新 2026-12-10 16:19 UTC ｜ 抓取 48621 ｜ 探活 8723 ｜ 7 天内 4600 ｜ 安卓 300 ｜ 均延迟 108 ms
 
 **主订阅（90 天全量）** — 已探活、按连接延迟排序，桌面端 v2rayN 用这个
 
@@ -51,8 +51,16 @@ https://raw.githubusercontent.com/mcajun87/free-node-aggregator/main/sub/fresh_b
 https://fastly.jsdelivr.net/gh/mcajun87/free-node-aggregator@main/sub/fresh_b64.txt
 ```
 
+**Clash 订阅（YAML）** — 给 Clash Verge / FlClash / Mihomo 用，单主机去重、按延迟排序
 
-**国内实测订阅** — 在本机网络探活 3000 条（输入 25890，均延迟 498 ms，2026-12-10 14:21 CST 更新）
+```
+https://gh-proxy.com/https://raw.githubusercontent.com/mcajun87/free-node-aggregator/main/sub/clash.yaml
+https://raw.githubusercontent.com/mcajun87/free-node-aggregator/main/sub/clash.yaml
+https://fastly.jsdelivr.net/gh/mcajun87/free-node-aggregator@main/sub/clash.yaml
+```
+
+
+**国内实测订阅** — 在本机网络探活 3000 条（输入 48609，均延迟 585 ms，2026-12-10 23:07 CST 更新）
 
 ```
 https://gh-proxy.com/https://raw.githubusercontent.com/mcajun87/free-node-aggregator/main/sub/sub-cn.txt
