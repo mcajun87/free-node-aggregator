@@ -7,6 +7,7 @@ import os
 import subprocess
 import sys
 import time
+import urllib.error
 import urllib.request
 
 import sync_nodes as sn
@@ -16,13 +17,14 @@ MIRRORS = [
     "https://gcore.jsdelivr.net/gh/%s@main/sub/sub.txt",
     "https://fastly.jsdelivr.net/gh/%s@main/sub/sub.txt",
 ]
-API = "https://gh-proxy.com/https://api.github.com/repos/%s/contents"
+API = "https://api.github.com/repos/%s/contents"
 CN_CAP = int(os.environ.get("CN_CAP", "3000"))
+UA = {"User-Agent": "cn-probe"}
 
 
-def fetch(url):
-    req = urllib.request.Request(url, headers=sn.HDRS)
-    with urllib.request.urlopen(req, timeout=180) as resp:
+def fetch(url, timeout=240):
+    req = urllib.request.Request(url, headers=dict(sn.HDRS, **UA))
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
         return resp.read()
 
 
@@ -57,33 +59,43 @@ def token():
         return ""
 
 
+def push_one(path, message, tok, tries=4):
+    """直连 api.github.com；GET 带时间戳绕过缓存，PUT 失败重取 sha 再试。"""
+    url = (API % sn.REPO) + "/" + path
+    content = base64.b64encode(open(path, "rb").read()).decode()
+    for i in range(tries):
+        try:
+            req = urllib.request.Request(url + "?t=%d" % time.time(),
+                                         headers={"Authorization": "Bearer " + tok,
+                                                  "Accept": "application/vnd.github+json", **UA})
+            sha = json.loads(urllib.request.urlopen(req, timeout=90).read()).get("sha")
+            body = {"message": message, "branch": "main", "content": content}
+            if sha:
+                body["sha"] = sha
+            req = urllib.request.Request(url, data=json.dumps(body).encode(), method="PUT",
+                                         headers={"Authorization": "Bearer " + tok,
+                                                  "Accept": "application/vnd.github+json",
+                                                  "Content-Type": "application/json", **UA})
+            res = urllib.request.urlopen(req, timeout=240)
+            print("push", path, res.status, "try", i)
+            return True
+        except urllib.error.HTTPError as exc:
+            print("push retry", path, i, "HTTP", exc.code)
+            time.sleep(3)
+        except Exception as exc:
+            print("push retry", path, i, "ERR", exc)
+            time.sleep(3)
+    print("push fail", path)
+    return False
+
+
 def push(paths, message):
     tok = token()
     if not tok:
         print("no github token, files kept locally")
         return
     for path in paths:
-        url = (API % sn.REPO) + "/" + path
-        req = urllib.request.Request(url, headers={"Authorization": "Bearer " + tok,
-                                                  "Accept": "application/vnd.github+json"})
-        try:
-            remote = json.loads(urllib.request.urlopen(req, timeout=60).read())
-            sha = remote.get("sha")
-        except Exception:
-            sha = None
-        body = {"message": message, "branch": "main",
-                "content": base64.b64encode(open(path, "rb").read()).decode()}
-        if sha:
-            body["sha"] = sha
-        req = urllib.request.Request(url, data=json.dumps(body).encode(), method="PUT",
-                                     headers={"Authorization": "Bearer " + tok,
-                                              "Accept": "application/vnd.github+json",
-                                              "Content-Type": "application/json"})
-        try:
-            res = urllib.request.urlopen(req, timeout=180)
-            print("push", path, res.status)
-        except Exception as exc:
-            print("push fail", path, exc)
+        push_one(path, message, tok)
 
 
 def main():
