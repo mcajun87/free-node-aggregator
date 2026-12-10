@@ -28,6 +28,16 @@ def _query(uri):
 
 BAD = {"", "none", "null", "nil", "undefined"}
 FP_OK = {"chrome", "firefox", "safari", "ios", "android", "edge", "360", "qq", "random"}
+# 只保留各家内核都认的传输层；xhttp / kcp / quic / splithttp 之类会让老内核整份配置报错，遇到直接跳过
+NET_OK = {"ws", "grpc", "h2", "http", "httpupgrade"}
+
+
+def _net(value):
+    """返回 None 表示不支持、该节点应跳过；返回 "" 表示 tcp 无需写 network。"""
+    text = _clean(value, "tcp").lower()
+    if text in ("", "tcp", "original", "raw"):
+        return ""
+    return text if text in NET_OK else None
 
 
 def _clean(value, fallback=None):
@@ -49,8 +59,10 @@ def _vless(uri):
     node = {"type": "vless", "server": p.hostname, "port": p.port or 443,
             "uuid": urllib.parse.unquote(p.username), "udp": True}
     security = (q("security", "none") or "none").lower()
-    net = (q("type", "tcp") or "tcp").lower()
-    if net not in ("", "tcp", "raw"):
+    net = _net(q("type"))
+    if net is None:
+        return None
+    if net:
         node["network"] = net
     if net == "ws":
         node["ws-opts"] = {"path": _clean(q("path"), "/") or "/",
@@ -88,8 +100,10 @@ def _vmess(uri):
         node["servername"] = (_clean(obj.get("sni"), None) or _clean(obj.get("host"), None)
                               or host)
         node["skip-cert-verify"] = True
-    net = (obj.get("net") or "tcp").lower()
-    if net not in ("", "tcp"):
+    net = _net(obj.get("net"))
+    if net is None:
+        return None
+    if net:
         node["network"] = net
     if net == "ws":
         node["ws-opts"] = {"path": _clean(obj.get("path"), "/") or "/",
@@ -108,8 +122,10 @@ def _trojan(uri):
             "password": urllib.parse.unquote(p.username), "udp": True,
             "skip-cert-verify": True,
             "sni": _clean(q("sni"), None) or _clean(q("peer"), None) or p.hostname}
-    net = (q("type", "tcp") or "tcp").lower()
-    if net not in ("", "tcp", "original", "raw"):
+    net = _net(q("type"))
+    if net is None:
+        return None
+    if net:
         node["network"] = net
     if net == "ws":
         node["ws-opts"] = {"path": _clean(q("path"), "/") or "/",
