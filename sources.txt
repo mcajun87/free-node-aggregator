@@ -20,3 +20,6 @@ https://fastly.jsdelivr.net/gh/freenodes/freenodes@main/clash.yaml
 https://raw.githubusercontent.com/hello-world-1989/cn-news/main/end-gfw-free
 https://xmxosfepggzm.503403.xyz
 https://raw.githubusercontent.com/zhuhaiuk/free-nodes/main/nodes.txt
+https://www.freeclashnode.com/
+https://vofreedom.org/Home/GetNodes
+https://www.cfmem.com/free-subscription/
