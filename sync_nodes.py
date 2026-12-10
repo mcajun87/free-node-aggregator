@@ -1,5 +1,7 @@
 import base64
 import collections
+
+import clash_export
 import datetime
 import hashlib
 import html as htmlmod
@@ -25,6 +27,7 @@ PROBE_BUDGET = int(os.environ.get("PROBE_BUDGET", "900"))
 UDP_SCHEMES = {"hysteria2", "hy2", "tuic", "wireguard"}
 MINI_PREF = ["trojan", "vless", "vmess", "ssr"]
 MINI_SKIP = {"ss", "hysteria2", "hy2", "tuic", "wireguard"}
+CLASH_MAX = int(os.environ.get("CLASH_MAX", "1200"))
 HTTP_TIMEOUT = 20
 DAYS = int(os.environ.get("SYNC_DAYS", "90"))
 PAGER_SHALLOW = 2
@@ -363,7 +366,10 @@ def render_sub_block(summary, mini_count):
         ("主订阅（90 天全量）", "已探活、按连接延迟排序，桌面端 v2rayN 用这个", "sub.txt"),
         ("安卓端订阅（精简）", "精选 %d 条，全部探活通过，单主机去重，手机上不卡" % mini_count, "sub-mini.txt"),
         ("副订阅（7 天内）", "只要新鲜节点，约 2.5 MB，主订阅没更新时用它", "fresh_b64.txt"),
+        ("Clash 订阅（YAML）", "给 Clash Verge / FlClash / Mihomo 用，单主机去重、按延迟排序", "clash.yaml"),
     ):
+        if not os.path.exists(os.path.join(OUT_DIR, name)):
+            continue
         out.append("**%s** — %s" % (title, note))
         out.append("")
         out.append("```")
@@ -624,6 +630,10 @@ def main():
     open(os.path.join(OUT_DIR, "sub-mini.txt"), "w", encoding="utf-8").write(
         base64.b64encode(plain_mini.encode("utf-8")).decode("ascii"))
     dump("clash_links.txt", clash)
+    clash_items = clash_export.pick(kept, CLASH_MAX)
+    open(os.path.join(OUT_DIR, "clash.yaml"), "w", encoding="utf-8").write(
+        clash_export.render(clash_items, probe_ms))
+    print("clash yaml %d" % len(clash_items))
 
     dates = [d for _, d in all_nodes if d]
     summary = {
