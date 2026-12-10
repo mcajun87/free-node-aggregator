@@ -347,10 +347,9 @@ def render_sub_block(summary, mini_count):
     def trio(name):
         raw = "https://raw.githubusercontent.com/%s/main/sub/%s" % (REPO, name)
         return [
+            "https://gh-proxy.com/" + raw,
             raw,
             "https://fastly.jsdelivr.net/gh/%s@main/sub/%s" % (REPO, name),
-            "https://gcore.jsdelivr.net/gh/%s@main/sub/%s" % (REPO, name),
-            "https://gh-proxy.com/" + raw,
         ]
 
     out = ["<!-- sub-begin -->", ""]
@@ -384,9 +383,10 @@ def render_sub_block(summary, mini_count):
         out.append("")
 
     out.append(
-        "每个订阅给了 4 个入口，从上往下试：`raw.githubusercontent.com` 要代理，"
-        "`fastly.jsdelivr.net` 与 `gcore.jsdelivr.net` 国内可直连，"
-        "`gh-proxy.com` 是兜底。内容完全一样，哪条打不开就换下一条。"
+        "每个订阅给了 3 个入口，从上往下试。`gh-proxy.com` 国内可直连、实测最稳（10 MB 主订阅 3 秒下完）；"
+        "`raw.githubusercontent.com` 更快但国内要挂代理；"
+        "`fastly.jsdelivr.net` 只适合 3 MB 以内的小文件，"
+        "主订阅这种 10 MB 的会被截断，别用它。"
     )
     out.append("<!-- sub-end -->")
     return "\n".join(out)
