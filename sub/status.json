@@ -2,10 +2,10 @@
   "sources": 29,
   "sub_links": 3232,
   "subs_fetched": 3013,
-  "nodes": 48609,
-  "nodes_fresh7": 7834,
+  "nodes": 48616,
+  "nodes_fresh7": 7841,
   "days_window": 90,
   "oldest_node_date": "2026-09-12",
-  "updated": "2026-12-10 04:22 UTC",
+  "updated": "2026-12-10 04:26 UTC",
   "nodes_mini": 300
 }
