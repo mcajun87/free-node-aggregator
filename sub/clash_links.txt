@@ -1,4 +1,3 @@
-https://aa.mibei77.com/202611/1111Clahio.yaml
 https://aa.mibei77.com/202611/1112Clasdfh.yaml
 https://aa.mibei77.com/202611/1113Clashilo.yaml
 https://aa.mibei77.com/202611/1114Clashipl.yaml
@@ -29,9 +28,13 @@ https://aa.mibei77.com/202612/1208Clashiko.yaml
 https://aa.mibei77.com/202612/1209Clashiqw.yaml
 https://aa.mibei77.com/202612/1210Clashilm.yaml
 https://aa.mibei77.com/202612/1211Clashiku.yaml
-https://freenode.yoyapai.com/2026/12/09-yoyapai.com-clash-vpn-mian-feijiedian.yaml
+https://aa.mibei77.com/202612/1212Clashiko.yaml
+https://cc.yudou89.shop/202612/20261210mek5ta.yaml
+https://cc.yudou89.shop/202612/20261211mb5eta.yaml
+https://cc.yudou89.shop/202612/20261212mj4eta.yaml
 https://freenode.yoyapai.com/2026/12/10-yoyapai.com-clash-vpn-mian-feijiedian.yaml
 https://freenode.yoyapai.com/2026/12/11-yoyapai.com-clash-vpn-mian-feijiedian.yaml
+https://freenode.yoyapai.com/2026/12/12-yoyapai.com-clash-vpn-mian-fei-jiedian.yaml
 https://freevpnnode.github.io/uploads/2026/11/0-20261108.yaml
 https://freevpnnode.github.io/uploads/2026/11/0-20261112.yaml
 https://freevpnnode.github.io/uploads/2026/11/0-20261114.yaml
@@ -120,12 +123,12 @@ https://node.lancex.net/uploads/2026/12/2-20261212.yaml
 https://node.lancex.net/uploads/2026/12/3-20261212.yaml
 https://node.lancex.net/uploads/2026/12/4-20261211.yaml
 https://node.lancex.net/uploads/2026/12/4-20261212.yaml
-https://node.nodefree.me/2026/11/20261112.yaml
 https://node.nodefree.me/2026/11/20261113.yaml
 https://node.nodefree.me/2026/11/20261114.yaml
-https://node.nodefree.me/2026/11/m20261112.yaml
+https://node.nodefree.me/2026/11/20261115.yaml
 https://node.nodefree.me/2026/11/m20261113.yaml
 https://node.nodefree.me/2026/11/m20261114.yaml
+https://node.nodefree.me/2026/11/m20261115.yaml
 https://node.openclash.wiki/uploads/2026/12/0-20261210.yaml
 https://node.openclash.wiki/uploads/2026/12/0-20261211.yaml
 https://node.openclash.wiki/uploads/2026/12/0-20261212.yaml
@@ -152,10 +155,9 @@ https://node.v2rayfree.org/uploads/2026/12/4-20261210.yaml
 https://node.v2rayfree.org/uploads/2026/12/4-20261211.yaml
 https://node.v2rayfree.org/uploads/2026/12/4-20261212.yaml
 https://nodesfree.github.io/clashnode/clash.yaml
-https://nodesub.mlfenx.com/2026/12/mlfenx-20261209.yaml
 https://nodesub.mlfenx.com/2026/12/mlfenx-20261210.yaml
 https://nodesub.mlfenx.com/2026/12/mlfenx-20261211.yaml
-https://uu.yudou226.top/202611/20261112meb7ta.yaml
+https://nodesub.mlfenx.com/2026/12/mlfenx-20261212.yaml
 https://uu.yudou226.top/202611/20261113mn6eta.yaml
 https://uu.yudou226.top/202611/20261114mj6eta.yaml
 https://uu.yudou226.top/202611/20261115ms5eta.yaml
@@ -183,8 +185,6 @@ https://uu.yudou226.top/202612/20261206mek5ta.yaml
 https://uu.yudou226.top/202612/20261207mj7eta.yaml
 https://uu.yudou226.top/202612/20261208mj5eta.yaml
 https://uu.yudou226.top/202612/20261209mj5eta.yaml
-https://uu.yudou226.top/202612/20261210mek5ta.yaml
-https://uu.yudou226.top/202612/20261211mb5eta.yaml
 https://v2raynfree.github.io/uploads/2026/10/0-20261020.yaml
 https://v2raynfree.github.io/uploads/2026/10/0-20261030.yaml
 https://v2raynfree.github.io/uploads/2026/10/1-20261020.yaml
