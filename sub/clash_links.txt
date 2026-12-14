@@ -29,9 +29,10 @@ https://aa.mibei77.com/202612/1210Clashilm.yaml
 https://aa.mibei77.com/202612/1211Clashiku.yaml
 https://aa.mibei77.com/202612/1212Clashiko.yaml
 https://aa.mibei77.com/202612/1213Clashikl.yaml
-https://freenode.yoyapai.com/2026/12/11-yoyapai.com-clash-vpn-mian-feijiedian.yaml
+https://aa.mibei77.com/202612/1214Clashiop.yaml
 https://freenode.yoyapai.com/2026/12/12-yoyapai.com-clash-vpn-mian-fei-jiedian.yaml
 https://freenode.yoyapai.com/2026/12/13-yoyapai.com-clash-vpn-mian-fei-jiedian.yaml
+https://freenode.yoyapai.com/2026/12/14-yoyapai.com-clash-vpn-mian-fei-jiedian.yaml
 https://freevpnnode.github.io/uploads/2026/11/0-20261108.yaml
 https://freevpnnode.github.io/uploads/2026/11/0-20261112.yaml
 https://freevpnnode.github.io/uploads/2026/11/0-20261114.yaml
@@ -124,12 +125,12 @@ https://node.lancex.net/uploads/2026/12/3-20261214.yaml
 https://node.lancex.net/uploads/2026/12/4-20261212.yaml
 https://node.lancex.net/uploads/2026/12/4-20261213.yaml
 https://node.lancex.net/uploads/2026/12/4-20261214.yaml
-https://node.nodefree.me/2026/11/20261114.yaml
 https://node.nodefree.me/2026/11/20261115.yaml
 https://node.nodefree.me/2026/11/20261116.yaml
-https://node.nodefree.me/2026/11/m20261114.yaml
+https://node.nodefree.me/2026/11/20261117.yaml
 https://node.nodefree.me/2026/11/m20261115.yaml
 https://node.nodefree.me/2026/11/m20261116.yaml
+https://node.nodefree.me/2026/11/m20261117.yaml
 https://node.openclash.wiki/uploads/2026/12/0-20261212.yaml
 https://node.openclash.wiki/uploads/2026/12/0-20261213.yaml
 https://node.openclash.wiki/uploads/2026/12/1-20261212.yaml
@@ -154,9 +155,9 @@ https://node.v2rayfree.org/uploads/2026/12/4-20261212.yaml
 https://node.v2rayfree.org/uploads/2026/12/4-20261213.yaml
 https://node.v2rayfree.org/uploads/2026/12/4-20261214.yaml
 https://nodesfree.github.io/clashnode/clash.yaml
-https://nodesub.mlfenx.com/2026/12/mlfenx-20261211.yaml
 https://nodesub.mlfenx.com/2026/12/mlfenx-20261212.yaml
 https://nodesub.mlfenx.com/2026/12/mlfenx-20261213.yaml
+https://nodesub.mlfenx.com/2026/12/mlfenx-20261214.yaml
 https://v2raynfree.github.io/uploads/2026/10/0-20261020.yaml
 https://v2raynfree.github.io/uploads/2026/10/0-20261030.yaml
 https://v2raynfree.github.io/uploads/2026/10/1-20261020.yaml
@@ -223,3 +224,5 @@ https://v2raynfree.github.io/uploads/2026/12/2-20261201.yaml
 https://v2raynfree.github.io/uploads/2026/12/2-20261202.yaml
 https://v2raynfree.github.io/uploads/2026/12/3-20261202.yaml
 https://v2raynfree.github.io/uploads/2026/12/4-20261202.yaml
+https://www.mlfenx.com/dy/20241102-clash.yaml
+https://www.mlfenx.com/dy/20241106-clash.yaml
