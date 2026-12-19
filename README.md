@@ -25,7 +25,7 @@
 
 <!-- sub-begin -->
 
-> 本段由工作流每次运行自动重写，请勿手改。最后更新 2026-12-18 20:47 UTC ｜ 抓取 48646 ｜ 探活 10000 ｜ 7 天内 8432 ｜ 安卓 300 ｜ 均延迟 113 ms
+> 本段由工作流每次运行自动重写，请勿手改。最后更新 2026-12-19 10:16 UTC ｜ 抓取 47795 ｜ 探活 9928 ｜ 7 天内 8253 ｜ 安卓 300 ｜ 均延迟 109 ms
 
 **主订阅（90 天全量）** — 已探活、按连接延迟排序，桌面端 v2rayN 用这个
 
@@ -60,7 +60,7 @@ https://fastly.jsdelivr.net/gh/mcajun87/free-node-aggregator@main/sub/clash.yaml
 ```
 
 
-**国内实测订阅** — 在本机网络探活 3000 条（输入 26573，均延迟 1228 ms，2026-12-18 09:04 CST 更新）
+**国内实测订阅** — 在本机网络探活 3000 条（输入 27703，均延迟 1196 ms，2026-12-19 09:09 CST 更新）
 
 ```
 https://gh-proxy.com/https://raw.githubusercontent.com/mcajun87/free-node-aggregator/main/sub/sub-cn.txt
