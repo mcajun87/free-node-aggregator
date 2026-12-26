@@ -1,14 +1,14 @@
 {
   "sources": 29,
-  "sub_links": 3228,
-  "subs_fetched": 3037,
-  "nodes": 50473,
-  "nodes_fresh7": 13561,
-  "nodes_alive": 10184,
-  "nodes_dropped": 17794,
-  "probe_avg_ms": 109,
+  "sub_links": 3244,
+  "subs_fetched": 3056,
+  "nodes": 51612,
+  "nodes_fresh7": 14595,
+  "nodes_alive": 10380,
+  "nodes_dropped": 17855,
+  "probe_avg_ms": 107,
   "days_window": 90,
   "oldest_node_date": "2026-09-28",
-  "updated": "2026-12-26 11:10 UTC",
+  "updated": "2026-12-26 20:21 UTC",
   "nodes_mini": 300
 }
