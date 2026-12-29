@@ -1,14 +1,14 @@
 {
   "sources": 29,
-  "sub_links": 3225,
-  "subs_fetched": 3042,
-  "nodes": 52535,
-  "nodes_fresh7": 12950,
-  "nodes_alive": 10513,
-  "nodes_dropped": 18029,
-  "probe_avg_ms": 124,
+  "sub_links": 3227,
+  "subs_fetched": 3044,
+  "nodes": 52970,
+  "nodes_fresh7": 13114,
+  "nodes_alive": 10466,
+  "nodes_dropped": 17814,
+  "probe_avg_ms": 119,
   "days_window": 90,
-  "oldest_node_date": "2026-09-30",
-  "updated": "2026-12-28 13:25 UTC",
+  "oldest_node_date": "2026-10-01",
+  "updated": "2026-12-29 00:48 UTC",
   "nodes_mini": 300
 }
