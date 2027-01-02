@@ -1,8 +1,8 @@
 {
   "nodes": 3000,
-  "input": 37071,
-  "probed": 10188,
-  "alive_endpoints": 5492,
-  "avg_ms": 1091,
-  "updated": "2027-01-01 09:10 CST"
+  "input": 38669,
+  "probed": 10550,
+  "alive_endpoints": 5457,
+  "avg_ms": 848,
+  "updated": "2027-01-02 09:25 CST"
 }
